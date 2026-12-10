@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RimMap</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="toolbar">
+  <button data-a="undo" title="Hoàn tác (Ctrl+Z)">↶</button>
+  <button data-a="redo" title="Làm lại (Ctrl+Y)">↷</button><i></i>
+  <button data-a="zout" title="Thu nhỏ">−</button><span id="zoom-label">100%</span><button data-a="zin" title="Phóng to">+</button>
+  <button data-a="fit" title="Vừa khung (Ctrl+0)">⤢</button><i></i>
+  <button data-a="focus" id="btn-focus" title="Tập trung (ff)">Focus</button>
+  <button data-a="search" title="Tìm kiếm (Ctrl+F)">Tìm</button>
+  <button data-a="menu" title="Menu">Menu</button>
+</div>
+<div id="search-bar">
+  <input id="search-input" placeholder="Tìm kiếm từ khóa...">
+  <span id="search-count">0/0</span>
+  <button id="s-prev">↑</button><button id="s-next">↓</button><button id="s-close">×</button>
+</div>
+<div id="drawer">
+  <div class="dh"><b>Ghi chú chi tiết</b><button id="d-close">×</button></div>
+  <div id="d-name"></div>
+  <textarea id="d-text" placeholder="Nhập ghi chú..."></textarea>
+  <p class="hint"><kbd>Esc</kbd> hoặc <kbd>zz</kbd> để xong, <kbd>Esc</kbd> lần nữa để đóng.</p>
+</div>
+<div id="overlay">
+  <div class="card">
+    <div class="dh"><b>RimMap</b><button id="m-close">×</button></div>
+    <div class="sec">Giao diện</div>
+    <div class="row">
+      <label>Chủ đề <select id="o-theme"><option value="auto">Theo hệ thống</option><option value="light">Sáng</option><option value="dark">Tối</option></select></label>
+      <label><input type="checkbox" id="o-color"> Nhánh nhiều màu</label>
+    </div>
+    <div class="sec">Tệp</div>
+    <div class="grid">
+      <button id="b-save">Lưu (.json)</button><button id="b-open">Mở (.json/.md)</button><button id="b-new">Bản đồ mới</button>
+      <button id="b-svg">Xuất SVG</button><button id="b-md">Xuất Markdown</button><button id="b-close">Đóng</button>
+    </div>
+    <div class="sec">Phím tắt</div>
+    <div class="keys">
+      <span>Thêm nhánh con / ngang</span><kbd>Tab</kbd> <kbd>Enter</kbd>
+      <span>Di chuyển giữa các nhánh</span><kbd>← ↑ → ↓</kbd>
+      <span>Sửa / gõ trực tiếp</span><kbd>Space</kbd> <kbd>F2</kbd>
+      <span>Ghi chú / Tập trung</span><kbd>zz</kbd> <kbd>ff</kbd>
+      <span>Gập / mở nhánh</span><kbd>/</kbd>
+      <span>Sao chép / Cắt / Dán</span><kbd>Ctrl+C X V</kbd>
+      <span>Xóa</span><kbd>Delete</kbd>
+      <span>Tìm / Vừa khung / Lưu</span><kbd>Ctrl+F</kbd> <kbd>Ctrl+0</kbd> <kbd>Ctrl+S</kbd>
+      <span>Sticky Note</span><kbd>Nhấp đúp nền</kbd>
+      <span>Kéo nhánh: thả giữa = con, thả mép trên/dưới = sắp xếp</span><kbd>Kéo chuột</kbd>
+    </div>
+  </div>
+</div>
+<input type="file" id="file" accept=".json,.md,.txt" hidden>
+<textarea id="inline-input" rows="1"></textarea>
+<div id="status-bar"><span id="status">Đang tải…</span></div>
+<div id="toast"></div>
+<canvas id="cv"></canvas>
+<script src="js/app.js"></script>
+</body>
+</html>
