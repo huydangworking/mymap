@@ -6,7 +6,7 @@ const cv = $('cv'), ctx = cv.getContext('2d'), inp = $('inline-input');
 const dTa = $('d-text'), sInp = $('search-input');
 
 let tree, notes = [], selId = null, selSt = null, editing = null, hoverId = null;
-let focusMode = false, matches = [], mIdx = -1, clip = null, dirty = true, ver = 0, quick = null;
+let focusMode = false, matches = [], mIdx = -1, clip = null, dirty = true, ver = 0;
 let T = {}, tf = { x: 120, y: 300, s: 1 }, dpr = 1, rafOn = false;
 const idx = new Map();
 
@@ -289,7 +289,7 @@ function startEditSticky(s, append) {
   rr();
 }
 function finishEdit(cancel) {
-  if (!editing) return; const e = editing; editing = null; quick = null;
+  if (!editing) return; const e = editing; editing = null;
   if (!cancel) {
     if (e.t === 's') {
       const s = notes.find(x => x.id === e.id);
@@ -307,12 +307,6 @@ function finishEdit(cancel) {
 inp.addEventListener('input', fitInput);
 inp.addEventListener('blur', () => finishEdit());
 inp.addEventListener('keydown', e => {
-  if (quick && editing && editing.t === 'n' && e.key === quick.ch && performance.now() - quick.t < 300 && inp.value === quick.orig + quick.ch) {
-    e.preventDefault(); const a = e.key.toLowerCase(); finishEdit(true);
-    if (a === 'f') toggleFocus(); else { const n = N(selId); if (n) openDrawer(n); }
-    return;
-  }
-  quick = null;
   if (e.key === 'Enter' && e.shiftKey) { if (editing && editing.t === 'n') setTimeout(fitInput, 0); return; }   // Shift+Enter: xuống dòng
   if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finishEdit(); }          // Enter = xong (Esc cũng vậy)
   else if (e.key === 'Tab' && editing && editing.t === 'n') { e.preventDefault(); e.stopPropagation(); finishEdit(); addChild(); }
@@ -364,9 +358,11 @@ dTa.addEventListener('input', () => {
   const n = dId && N(dId); if (!n) return; n.note = dTa.value;
   if ((n.note.trim() !== '') !== n._hn) { dirty = true; rr(); }
 });
-dTa.addEventListener('blur', () => { const n = dId && N(dId); if (n) { n.note = dTa.value; dirty = true; commit(); rr(); } });
-dTa.addEventListener('keydown', e => {   // Enter = lưu & đóng, Shift+Enter = xuống dòng
-  if (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey)) { e.preventDefault(); e.stopPropagation(); closeDrawer(); }
+const saveNote = () => { const n = dId && N(dId); if (n) { n.note = dTa.value; dirty = true; commit(); rr(); } };
+dTa.addEventListener('blur', saveNote);
+dTa.addEventListener('keydown', e => {   // Enter = xong (khung vẫn mở), Shift+Enter = xuống dòng, Esc = đóng
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeDrawer(); }
+  else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); saveNote(); dTa.blur(); }
 });
 
 /* ---------- Tìm kiếm ---------- */
@@ -401,6 +397,13 @@ $('s-next').onclick = () => step(1); $('s-prev').onclick = () => step(-1); $('s-
 addEventListener('keydown', e => {
   const ae = document.activeElement;
   if ($('overlay').style.display === 'flex') { if (e.key === 'Escape') closeModal(); return; }
+  if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyQ' || e.code === 'KeyA')) {
+    e.preventDefault(); e.stopPropagation();
+    if (e.code === 'KeyA') { toggleFocus(); return; }                                   // Alt+A: tập trung
+    if ($('drawer').classList.contains('open')) { closeDrawer(); return; }              // Alt+Q: đóng ghi chú
+    finishEdit(); const n = N(selId); if (n) openDrawer(n); else toast('Hãy chọn một nhánh trước');   // Alt+Q: mở ghi chú
+    return;
+  }
   const isField = el => el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
   if (editing || isField(ae) || isField(e.target)) return;
   const k = e.key, lk = k.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
@@ -434,7 +437,7 @@ addEventListener('keydown', e => {
   // Gõ trực tiếp: không chặn phím (để bộ gõ tiếng Việt hoạt động), chỉ chuyển focus sang ô nhập
   if (k.length === 1 || k === 'Process' || k === 'Unidentified') {
     const n = N(selId), s = notes.find(x => x.id === selSt);
-    if (n) { const orig = n.title; startEdit(n); if (lk === 'f' || lk === 'z') quick = { ch: k, t: performance.now(), orig }; }
+    if (n) startEdit(n);
     else if (s) startEditSticky(s, '');
   }
 });
