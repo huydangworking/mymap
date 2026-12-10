@@ -3,8 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RimMap</title>
+<title>mymap</title>
 <link rel="stylesheet" href="css/style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#2563eb">
 </head>
 <body>
 <div id="toolbar">
@@ -29,7 +32,7 @@
 </div>
 <div id="overlay">
   <div class="card">
-    <div class="dh"><b>RimMap</b><button id="m-close">×</button></div>
+    <div class="dh"><b>mymap</b><button id="m-close">×</button></div>
     <div class="sec">Giao diện</div>
     <div class="row">
       <label>Chủ đề <select id="o-theme"><option value="auto">Theo hệ thống</option><option value="light">Sáng</option><option value="dark">Tối</option></select></label>
@@ -38,7 +41,7 @@
     <div class="sec">Tệp</div>
     <div class="grid">
       <button id="b-save">Lưu (.json)</button><button id="b-open">Mở (.json/.md)</button><button id="b-new">Bản đồ mới</button>
-      <button id="b-svg">Xuất SVG</button><button id="b-md">Xuất Markdown</button><button id="b-close">Đóng</button>
+      <button id="b-svg">Xuất SVG</button><button id="b-png">Xuất PNG</button><button id="b-md">Xuất Markdown</button><button id="b-close">Đóng</button>
     </div>
     <div class="sec">Phím tắt</div>
     <div class="keys">

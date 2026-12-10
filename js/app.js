@@ -61,7 +61,7 @@ function redo() { if (editing) return; if (!redoS.length) return; undoS.push(cur
 
 /* ---------- Lưu trữ: IndexedDB, debounce, không chặn giao diện ---------- */
 const DB = {
-  open() { return this.p || (this.p = new Promise((res, rej) => { const r = indexedDB.open('rimmap', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
+  open() { return this.p || (this.p = new Promise((res, rej) => { const r = indexedDB.open('mymap', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
   async get(k) { const d = await this.open(); return new Promise((res, rej) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
   async set(k, v) { const d = await this.open(); return new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(); t.onerror = t.onabort = () => rej(t.error); }); }
 };
@@ -309,7 +309,7 @@ function finishEdit(cancel) {
       if (n && v && v !== n.title) { n.title = v; dirty = true; commit(); }
     }
   }
-  inp.style.display = 'none'; rr();
+  inp.style.display = 'none'; inp.blur(); rr();
 }
 inp.addEventListener('input', fitInput);
 inp.addEventListener('blur', () => finishEdit());
@@ -322,9 +322,9 @@ inp.addEventListener('keydown', e => {
   quick = null;
   if (e.key === 'Enter') {
     if (e.shiftKey || (editing && editing.t === 's')) { if (editing && editing.t === 'n') setTimeout(fitInput, 0); return; }
-    e.preventDefault(); finishEdit();
-  } else if (e.key === 'Escape') { e.preventDefault(); finishEdit(true); }
-  else if (e.key === 'Tab' && editing && editing.t === 'n') { e.preventDefault(); finishEdit(); addChild(); }
+    e.preventDefault(); e.stopPropagation(); finishEdit();
+  } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finishEdit(true); }
+  else if (e.key === 'Tab' && editing && editing.t === 'n') { e.preventDefault(); e.stopPropagation(); finishEdit(); addChild(); }
 });
 
 /* ---------- Thao tác với nhánh ---------- */
@@ -468,6 +468,7 @@ cv.addEventListener('mousedown', e => {
   rr();
 });
 cv.addEventListener('dblclick', e => {
+  if (dirty) layout();
   const w = toWorld(e), n = hitNode(w.x, w.y, tree);
   if (n) { selId = n.id; selSt = null; startEdit(n); return; }
   const s = hitSticky(w.x, w.y); if (s) { startEditSticky(s); return; }
@@ -516,8 +517,18 @@ function download(name, text, type) {
   const u = URL.createObjectURL(new Blob([text], { type })), a = document.createElement('a');
   a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
 }
-const fname = ext => (tree.title.split('\n')[0].replace(/[\\/:*?"<>|]/g, '').trim() || 'RimMap') + ext;
-function saveFile() { download(fname('.json'), JSON.stringify({ v: 2, tree, notes }, (k, v) => (k[0] === '_' ? undefined : v), 2), 'application/json'); toast('Đã xuất file .json'); }
+const fname = ext => (tree.title.split('\n')[0].replace(/[\\/:*?"<>|]/g, '').trim() || 'mymap') + ext;
+let fh = null;
+async function saveFile() {
+  const data = JSON.stringify({ v: 2, tree, notes }, (k, v) => (k[0] === '_' ? undefined : v), 2);
+  if (window.showSaveFilePicker) {
+    try {
+      if (!fh) fh = await showSaveFilePicker({ suggestedName: fname('.json'), types: [{ description: 'mymap', accept: { 'application/json': ['.json'] } }] });
+      const wr = await fh.createWritable(); await wr.write(data); await wr.close(); toast('Đã lưu vào file ' + fh.name); return;
+    } catch (e) { if (e.name === 'AbortError') return; fh = null; }
+  }
+  download(fname('.json'), data, 'application/json'); toast('Đã xuất file .json');
+}
 function toMd(n, d, out) {
   const t = n.title.replace(/\n/g, ' '); out.push(d === 0 ? '# ' + t : '  '.repeat(d - 1) + '- ' + t);
   if (n.note.trim()) n.note.trim().split('\n').forEach(l => out.push('  '.repeat(d === 0 ? 0 : d) + '> ' + l));
@@ -541,7 +552,7 @@ function fromMd(txt) {
   if (!root) throw new Error('empty'); return { tree: root, notes: [] };
 }
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-function exportSVG() {
+function exportSVG(png) {
   if (dirty) layout(); const pad = 60; let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
   (function w(n) { a = Math.min(a, n._x); b = Math.min(b, n._y); c = Math.max(c, n._x + n._w); d = Math.max(d, n._y + n._h); if (!n.collapsed) n.children.forEach(w); })(tree);
   notes.forEach(s => { a = Math.min(a, s.x); b = Math.min(b, s.y); c = Math.max(c, s.x + s.width); d = Math.max(d, s.y + s.height); });
@@ -564,11 +575,16 @@ function exportSVG() {
     const x = s.x + ox, y = s.y + oy; o += `<rect x="${x}" y="${y}" width="${s.width}" height="${s.height}" rx="4" fill="${esc(T.sticky)}" stroke="${esc(T.line)}" stroke-width="1.2"/>`;
     s.text.split('\n').forEach((l, j) => { o += `<text x="${x + 10}" y="${y + 23 + j * 18}" font-size="13" font-weight="500" fill="${esc(T.ink)}">${esc(l)}</text>`; });
   });
-  download(fname('.svg'), o + '</g></svg>', 'image/svg+xml;charset=utf-8'); toast('Đã xuất SVG');
+  o += '</g></svg>';
+  if (!png) { download(fname('.svg'), o, 'image/svg+xml;charset=utf-8'); toast('Đã xuất SVG'); return; }
+  const img = new Image(), k = Math.min(2, 8000 / Math.max(W, H));
+  img.onload = () => { const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); const x = c.getContext('2d'); x.scale(k, k); x.drawImage(img, 0, 0, W, H); c.toBlob(b => { if (!b) return toast('Bản đồ quá lớn để xuất PNG'); const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = fname('.png'); a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); toast('Đã xuất PNG'); }); };
+  img.onerror = () => toast('Không xuất được PNG'); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(o);
 }
-function loadInto(p, msg) { tree = p.tree; notes = p.notes; dirty = true; layout(); selId = tree.id; selSt = null; matches = []; commit(); fit(); closeModal(); if (msg) toast(msg); }
-$('b-save').onclick = () => { saveFile(); closeModal(); };
+function loadInto(p, msg) { fh = null; tree = p.tree; notes = p.notes; dirty = true; layout(); selId = tree.id; selSt = null; matches = []; commit(); fit(); closeModal(); if (msg) toast(msg); }
+$('b-save').onclick = () => { closeModal(); saveFile(); };
 $('b-svg').onclick = () => { exportSVG(); closeModal(); };
+$('b-png').onclick = () => { exportSVG(true); closeModal(); };
 $('b-md').onclick = () => { if (dirty) layout(); download(fname('.md'), toMd(tree, 0, []).join('\n') + '\n', 'text/markdown;charset=utf-8'); toast('Đã xuất Markdown'); closeModal(); };
 $('b-open').onclick = () => $('file').click();
 $('b-new').onclick = () => loadInto({ tree: blank(), notes: [] }, 'Đã tạo mới — Ctrl+Z để hoàn tác');
@@ -585,7 +601,7 @@ addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.fil
 
 $('o-theme').onchange = e => { S.theme = e.target.value; saveSettings(); readTheme(); };
 $('o-color').onchange = e => { S.colorful = e.target.checked; saveSettings(); rr(); };
-function saveSettings() { try { localStorage.setItem('rimmap_settings', JSON.stringify(S)); } catch (_) {} }
+function saveSettings() { try { localStorage.setItem('mymap_settings', JSON.stringify(S)); } catch (_) {} }
 
 document.querySelectorAll('#toolbar button').forEach(b => b.addEventListener('click', () => {
   const a = b.dataset.a;
@@ -596,12 +612,22 @@ document.querySelectorAll('#toolbar button').forEach(b => b.addEventListener('cl
 let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(resize, 60); });
 
 /* ---------- Khởi động ---------- */
+function oldDbGet() {   // dữ liệu lưu ở bản đặt tên cũ
+  return new Promise(res => {
+    try {
+      const r = indexedDB.open('rim' + 'map'); r.onupgradeneeded = () => { try { r.transaction && r.transaction.abort(); } catch (_) {} res(null); };
+      r.onsuccess = () => { try { const q = r.result.transaction('kv').objectStore('kv').get('state'); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (_) { res(null); } };
+      r.onerror = () => res(null);
+    } catch (_) { res(null); }
+  });
+}
 async function init() {
-  try { Object.assign(S, JSON.parse(localStorage.getItem('rimmap_settings') || '{}')); } catch (_) {}
+  try { Object.assign(S, JSON.parse(localStorage.getItem('mymap_settings') || localStorage.getItem('rim' + 'map_settings') || '{}')); } catch (_) {}
   $('o-theme').value = S.theme; $('o-color').checked = S.colorful;
   readTheme(); resize();
   let str = null;
   try { str = await DB.get('state'); } catch (_) {}
+  if (!str) str = await oldDbGet();
   if (!str) { try { str = localStorage.getItem('rimmap_state_v7_clean'); } catch (_) {} }   // chuyển dữ liệu từ bản cũ
   try { if (str) { const p = parseState(str); tree = p.tree; notes = p.notes; } } catch (_) { toast('Dữ liệu cũ bị lỗi, đã tạo bản đồ mới'); }
   if (!tree) { tree = blank(); notes = []; }
@@ -609,4 +635,5 @@ async function init() {
   setStatus('Sẵn sàng'); rr();
 }
 init();
+if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
