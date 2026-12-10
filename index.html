@@ -28,34 +28,39 @@
   <div class="dh"><b>Ghi chú chi tiết</b><button id="d-close">×</button></div>
   <div id="d-name"></div>
   <textarea id="d-text" placeholder="Nhập ghi chú..."></textarea>
-  <p class="hint"><kbd>Esc</kbd> hoặc <kbd>zz</kbd> để xong, <kbd>Esc</kbd> lần nữa để đóng.</p>
+  <p class="hint"><kbd>Enter</kbd> để lưu và đóng · <kbd>Shift+Enter</kbd> xuống dòng.</p>
 </div>
 <div id="overlay">
   <div class="card">
     <div class="dh"><b>mymap</b><button id="m-close">×</button></div>
-    <div class="sec">Giao diện</div>
-    <div class="row">
-      <label>Chủ đề <select id="o-theme"><option value="auto">Theo hệ thống</option><option value="light">Sáng</option><option value="dark">Tối</option></select></label>
-      <label><input type="checkbox" id="o-color"> Nhánh nhiều màu</label>
-    </div>
     <div class="sec">Tệp</div>
     <div class="grid">
       <button id="b-save">Lưu (.json)</button><button id="b-open">Mở (.json/.md)</button><button id="b-new">Bản đồ mới</button>
-      <button id="b-svg">Xuất SVG</button><button id="b-png">Xuất PNG</button><button id="b-md">Xuất Markdown</button><button id="b-close">Đóng</button>
+      <button id="b-svg">Xuất SVG</button><button id="b-png">Xuất PNG</button><button id="b-md">Xuất Markdown</button>
     </div>
     <div class="sec">Phím tắt</div>
     <div class="keys">
-      <span>Thêm nhánh con / ngang</span><kbd>Tab</kbd> <kbd>Enter</kbd>
-      <span>Di chuyển giữa các nhánh</span><kbd>← ↑ → ↓</kbd>
-      <span>Sửa / gõ trực tiếp</span><kbd>Space</kbd> <kbd>F2</kbd>
-      <span>Ghi chú / Tập trung</span><kbd>zz</kbd> <kbd>ff</kbd>
-      <span>Gập / mở nhánh</span><kbd>/</kbd>
-      <span>Sao chép / Cắt / Dán</span><kbd>Ctrl+C X V</kbd>
-      <span>Xóa</span><kbd>Delete</kbd>
-      <span>Tìm / Vừa khung / Lưu</span><kbd>Ctrl+F</kbd> <kbd>Ctrl+0</kbd> <kbd>Ctrl+S</kbd>
-      <span>Sticky Note</span><kbd>Nhấp đúp nền</kbd>
-      <span>Kéo nhánh: thả giữa = con, thả mép trên/dưới = sắp xếp</span><kbd>Kéo chuột</kbd>
+      <div><span>Nhánh con</span><span><kbd>Tab</kbd></span></div>
+      <div><span>Nhánh ngang</span><span><kbd>Enter</kbd></span></div>
+      <div><span>Di chuyển</span><span><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd></span></div>
+      <div><span>Sửa nhánh</span><span><kbd>Space</kbd></span></div>
+      <div><span>Ghi chú chi tiết</span><span><kbd>zz</kbd></span></div>
+      <div><span>Tập trung</span><span><kbd>ff</kbd></span></div>
+      <div><span>Gập / mở nhánh</span><span><kbd>/</kbd></span></div>
+      <div><span>Xóa</span><span><kbd>Delete</kbd></span></div>
+      <div><span>Chép / Cắt / Dán</span><span><kbd>Ctrl+C / X / V</kbd></span></div>
+      <div><span>Hoàn tác / Làm lại</span><span><kbd>Ctrl+Z</kbd><kbd>Ctrl+Y</kbd></span></div>
+      <div><span>Tìm kiếm</span><span><kbd>Ctrl+F</kbd></span></div>
+      <div><span>Vừa khung</span><span><kbd>Ctrl+0</kbd></span></div>
+      <div><span>Lưu file</span><span><kbd>Ctrl+S</kbd></span></div>
+      <div><span>Tạo Sticky Note</span><span><kbd>Nhấp đúp nền</kbd></span></div>
     </div>
+    <div class="sec">Khi đang gõ chữ</div>
+    <div class="keys one">
+      <div><span>Xong (lưu lại) — hoặc nhấp ra ngoài</span><span><kbd>Enter</kbd></span></div>
+      <div><span>Xuống dòng</span><span><kbd>Shift+Enter</kbd></span></div>
+    </div>
+    <p class="hint">Kéo nhánh: thả vào giữa nhánh khác = làm con, thả ở mép trên/dưới = sắp xếp lại thứ tự.</p>
   </div>
 </div>
 <input type="file" id="file" accept=".json,.md,.txt" hidden>
